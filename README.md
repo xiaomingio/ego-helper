@@ -2,74 +2,79 @@
 
 English | [简体中文](README.zh-CN.md)
 
-Ego Space Switcher is a native macOS menu bar utility for the Ego Lite browser. It provides a lightweight floating sidebar docked to the left of browser windows, organizing Profile groups and Spaces for fast switching, creation, and batch management via native accessibility controls.
+Ego Space Switcher is a native macOS menu bar utility for the Ego Lite browser. It docks a lightweight floating sidebar to the left of your browser window, letting you view, switch, create, and close Spaces across Profiles at a glance.
 
-**Currently supports macOS only (macOS 14 or later).**
-
-Download the DMG from [GitHub Releases](https://github.com/xiaomingio/ego-space-switcher/releases/latest). Choose the Apple Silicon (arm64) or Intel (x86_64) DMG for your Mac.
+**Currently supports macOS 14.0 or later.**
 
 ## Features
 
-- **Space Management**: Create new Spaces, close a single Space, close all Spaces under a Profile, or close all Spaces across all Profiles (automatically prepares a blank replacement Space first).
-- **Panel Display Modes**:
-  - *Always show*: Displays an attached sidebar panel for each eligible browser window.
-  - *Active-only*: Displays the panel only for the currently focused browser window.
-  - *Unified state*: All panels display the complete Space list and share active selection highlights and settings. Only the active window's panel is elevated above other windows; background panels may be occluded by other Ego windows or applications.
-- **Panel Customization**: Adjustable panel width via edge dragging or menu controls, two panel height modes, configurable font sizes, collapsible Profile sections, and persistent Profile ordering.
-- **Optional Auto-Reserve Space**: Automatically shifts or resizes the browser window only when left screen margin is insufficient after a drag release.
-- **State Synchronization**: Refreshes Space lists every 2 seconds. Clicking cards updates active highlights immediately; ambiguous native accessibility detection retains the last confirmed highlight (keyboard switches rely on periodic identification).
-- **Bilingual Interface**: UI supports English and Simplified Chinese. First launch defaults to Chinese on systems set to `zh`, `zh-Hans`, or `zh-Hant`, and English otherwise. Manual language selection via the menu overrides system preferences and persists across launches. Browser Profile and Space names remain unchanged.
+- **Space Management**: Switch Spaces with one click, create new Spaces under any Profile, close a single Space, or batch-close Spaces.
+- **Display Modes**: Show the sidebar beside every browser window, or only when a browser window is active.
+- **Customizable Layout**: Drag the edge or use the menu to resize width, switch height modes, adjust font size, collapse Profile groups, and reorder Profiles.
+- **Auto-Reserve Space**: Optionally shift or resize the browser window when there isn't enough room on the left side of the screen.
+- **Bilingual Interface**: Supports English and Simplified Chinese, switchable from the menu.
+
+## Screenshots
+
+View all Spaces grouped by Profile, switch with a single click, and click the add button to create a new Space under any Profile:
+
+![Sidebar panel listing Profile groups and Spaces](assets/image-20261201-140913.png)
+
+Adjust panel width and height to fit your workflow:
+
+![Panel width and height customization](assets/image-20261201-140659.png)
+
+## Installation
+
+### Requirements
+
+- macOS 14.0 or later
+- Ego Lite browser installed and running (with the `ego-browser` CLI available)
+
+### Steps
+
+1. Download the DMG from [GitHub Releases](https://github.com/xiaomingio/ego-space-switcher/releases/latest) (`arm64` for Apple Silicon, `x86_64` for Intel).
+2. Open the DMG and drag **Ego Space Switcher.app** into **Applications**.
+3. Launch the app and grant Accessibility permission in **System Settings > Privacy & Security > Accessibility** when prompted.
+
+> **First-launch note**: The app is signed with an Apple Development identity and is not notarized. If macOS blocks it on first launch, review and allow it in **System Settings > Privacy & Security**.
 
 ## Known Issues
 
-1. Keyboard switching synchronizes the active Space only in some situations.
-2. Switching Spaces across windows may fail when Ego Browser has multiple windows.
+1. Keyboard shortcuts for switching Spaces only sync the active highlight in some cases.
+2. Switching Spaces across multiple Ego Browser windows may occasionally fail.
 
-## Prerequisites
+## Development
 
-- macOS 14.0 or later
-- Installed and running Ego Lite browser with the `ego-browser` CLI available
-- macOS Accessibility permission granted in **System Settings > Privacy & Security > Accessibility**
+Built with SwiftUI, AppKit, and ApplicationServices with no external Swift package dependencies.
 
-## Quick Start
+### Build & Run Locally
 
-Download the DMG, open it, and drag **Ego Space Switcher.app** to **Applications**. Launch the app and grant Accessibility permission when prompted.
-
-The app is signed with an Apple Development identity and is not notarized. macOS may block the downloaded app; review the warning in **System Settings > Privacy & Security** before choosing whether to open it.
-
-To build locally, install the Swift toolchain (Xcode or Command Line Tools), then run:
+Requires Xcode or Swift Command Line Tools:
 
 ```bash
+# Build and bundle into dist/
 ./scripts/build.sh
 open "dist/Ego Space Switcher.app"
-```
 
-> **Signing note**: The distributed app is not notarized. `scripts/build.sh` specifies a local Apple Development signing identity. When building on another machine, run `security find-identity -v -p codesigning` to locate an available identity and update `scripts/build.sh` accordingly.
-
-## Local Development
-
-The project is implemented using SwiftUI, AppKit, and ApplicationServices without external Swift package dependencies.
-
-```bash
-# Build the project
+# Build only
 swift build
 
 # Run tests
 swift test
 
-# Assemble application bundle into dist/
-./scripts/build.sh
-
-# Build a DMG in dist/
+# Package DMG into dist/
 ./scripts/package-dmg.sh
 
-# Build an Intel DMG on Apple Silicon
+# Cross-compile an Intel DMG on Apple Silicon
 EGO_SPACE_SWITCHER_ARCH=x86_64 ./scripts/package-dmg.sh
 ```
 
-## Documentation
+> **Signing note**: `scripts/build.sh` uses a local Apple Development signing identity. When building on another machine, run `security find-identity -v -p codesigning` to find an available identity and update `scripts/build.sh`.
 
-Detailed specifications and architectural designs are maintained in Chinese under `docs/`:
+### Documentation
+
+Detailed specifications and design docs (in Chinese) are located in `docs/`:
 
 - [Documentation Index](docs/README.md)
 - [Current Space Identification](docs/specs/current-space.md)
