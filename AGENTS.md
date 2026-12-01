@@ -8,7 +8,7 @@ macOS 原生菜单栏应用，SwiftUI 列表与 AppKit 非激活浮窗。Swift P
 - `Sources/EgoSpaceSwitcher/PanelController.swift`：窗口外侧浮层及屏幕坐标转换。
 - `Sources/EgoSpaceSwitcher/SpaceList.swift`：共享模型、分组列表和按钮状态。
 
-`swift build` 检查编译；`./scripts/build.sh` 生成 `dist/Ego Space Switcher.app`。构建脚本复用本机固定 Apple Development 签名身份，签名失败时直接报错。
+`swift build` 检查编译；`./scripts/build.sh` 生成 `dist/Ego Space Switcher.app`。签名身份通过 `EGO_SPACE_SWITCHER_SIGN_IDENTITY` 指定，也可保存在 Git 忽略的 `.env.local`，进程环境变量优先，默认 ad hoc 签名。签名失败时直接报错。
 
 Ego CLI 的嵌入式 Node 将 console 输出写入 stderr，调用端需同时收集 stdout 和 stderr。SDK 任务上下文不等于用户可见的当前 Space，勿调用 claim/takeOver 接管用户空间来实现普通切换。
 

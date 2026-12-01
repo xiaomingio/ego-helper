@@ -70,7 +70,7 @@ swift test
 EGO_SPACE_SWITCHER_ARCH=x86_64 ./scripts/package-dmg.sh
 ```
 
-> **签名说明**：`scripts/build.sh` 内使用了固定的本地 Apple Development 签名标识；换机编译前请执行 `security find-identity -v -p codesigning` 查询可用签名标识，并同步修改 `scripts/build.sh`。
+> **签名**：默认使用 ad hoc 签名。需要固定签名身份时，复制 `.env.example` 为 `.env.local`，将 `EGO_SPACE_SWITCHER_SIGN_IDENTITY` 设为证书名称或指纹；显式环境变量优先。ad hoc 构建更新后可能需要重新授予辅助功能权限。
 
 ### 详细文档
 

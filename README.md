@@ -70,7 +70,7 @@ swift test
 EGO_SPACE_SWITCHER_ARCH=x86_64 ./scripts/package-dmg.sh
 ```
 
-> **Signing note**: `scripts/build.sh` uses a local Apple Development signing identity. When building on another machine, run `security find-identity -v -p codesigning` to find an available identity and update `scripts/build.sh`.
+> **Signing**: Builds use ad hoc signing by default. For a stable signing identity, copy `.env.example` to `.env.local` and set `EGO_SPACE_SWITCHER_SIGN_IDENTITY` to your certificate name or fingerprint. An explicit environment variable takes precedence. Ad hoc builds may require Accessibility permission again after updates.
 
 ### Documentation
 
