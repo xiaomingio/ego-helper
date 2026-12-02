@@ -60,6 +60,8 @@ enum L10n {
         " · 需要辅助功能权限": " · Accessibility permission required",
         "%@（右键新建 Space）": "%@ (right-click to create a Space)",
         "%@（点击折叠/展开）": "%@ (click to collapse or expand)",
+        "Agent 控制": "Agent Controlled",
+        "人工接管": "Handed Off to User",
         "Ego Browser 未运行。": "Ego Browser is not running.",
         "Ego Space Switcher · %@ 个 Profile": "Ego Space Switcher · %@ Profiles",
         "Ego Space Switcher · Ego Browser 未运行": "Ego Space Switcher · Ego Browser is not running",

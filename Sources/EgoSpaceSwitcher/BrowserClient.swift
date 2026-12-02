@@ -11,6 +11,7 @@ struct NativeSpace: Decodable {
     let name: String
     let profileId: String
     let profileName: String?
+    let ownership: String?
     let recentTabTitles: [String]?
 }
 struct NativeSnapshot: Decodable {
@@ -22,7 +23,9 @@ struct NativeSnapshot: Decodable {
             BrowserProfile(id: profile.id, name: profile.name, spaces:
                 spaces.filter { $0.profileId == profile.id }.map {
                     BrowserSpace(id: String($0.id),
-                        name: $0.name.isEmpty ? "Space" : $0.name, recentTabTitles: $0.recentTabTitles ?? [])
+                        name: $0.name.isEmpty ? "Space" : $0.name,
+                        ownership: SpaceOwnership(rawOwnership: $0.ownership),
+                        recentTabTitles: $0.recentTabTitles ?? [])
                 })
         }, activeSpaceID: nil)
     }

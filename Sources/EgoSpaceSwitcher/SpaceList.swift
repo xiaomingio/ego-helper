@@ -1,9 +1,32 @@
 // 文件说明: 按 Profile 展示 Ego Lite Spaces，维护高亮并提供切换、新建和关闭入口。
 import SwiftUI
 
+enum SpaceOwnership: String, Equatable {
+    case user
+    case agent
+    case agentDelegatedToUser
+
+    init(rawOwnership: String?) {
+        switch rawOwnership {
+        case "agent": self = .agent
+        case "agentDelegatedToUser": self = .agentDelegatedToUser
+        default: self = .user
+        }
+    }
+
+    var statusLabel: String? {
+        switch self {
+        case .user: return nil
+        case .agent: return L10n.text("Agent 控制")
+        case .agentDelegatedToUser: return L10n.text("人工接管")
+        }
+    }
+}
+
 struct BrowserSpace: Identifiable, Equatable {
     let id: String
     let name: String
+    var ownership: SpaceOwnership = .user
     var recentTabTitles: [String] = []
 }
 
@@ -743,6 +766,34 @@ private struct SpaceRowView: View {
         return String(trimmed.prefix(1)).uppercased()
     }
 
+    private var rowForegroundColor: Color {
+        switch space.ownership {
+        case .user:
+            return active ? Color.primary : Color.primary.opacity(0.85)
+        case .agent:
+            return Color(nsColor: NSColor(name: nil) { appearance in
+                let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                return isDark
+                    ? NSColor(srgbRed: 0.42, green: 0.62, blue: 0.90, alpha: 1)
+                    : NSColor(srgbRed: 0.11, green: 0.31, blue: 0.72, alpha: 1)
+            })
+        case .agentDelegatedToUser:
+            return Color(nsColor: NSColor(name: nil) { appearance in
+                let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                return isDark
+                    ? NSColor(srgbRed: 0.88, green: 0.42, blue: 0.40, alpha: 1)
+                    : NSColor(srgbRed: 0.70, green: 0.14, blue: 0.14, alpha: 1)
+            })
+        }
+    }
+
+    private var rowHelpText: String {
+        if let status = space.ownership.statusLabel {
+            return "\(space.name) · \(status)"
+        }
+        return space.name
+    }
+
     var body: some View {
         let fs = fontScale.scale
         let rs = fontScale.rowScale
@@ -753,7 +804,7 @@ private struct SpaceRowView: View {
                         Spacer(minLength: 0)
                         Text(compactBadgeText)
                             .font(.system(size: 11 * fs, weight: active ? .bold : .medium).monospacedDigit())
-                            .foregroundStyle(active ? Color.accentColor : Color.primary.opacity(0.85))
+                            .foregroundStyle(rowForegroundColor)
                         Spacer(minLength: 0)
                     }
                     .frame(height: 26 * rs)
@@ -761,11 +812,11 @@ private struct SpaceRowView: View {
                 } else {
                     HStack(spacing: 6) {
                         RoundedRectangle(cornerRadius: 1.5)
-                            .fill(active ? Color.accentColor : Color.clear)
+                            .fill(active ? Color.primary.opacity(0.75) : Color.clear)
                             .frame(width: 2.5, height: 12 * rs)
                         Text(space.name)
                             .font(.system(size: 11.5 * fs, weight: active ? .semibold : .regular))
-                            .foregroundStyle(active ? Color.primary : Color.primary.opacity(0.85))
+                            .foregroundStyle(rowForegroundColor)
                             .lineLimit(1)
                         Spacer(minLength: 0)
                     }
@@ -776,8 +827,8 @@ private struct SpaceRowView: View {
                 }
             }
             .buttonStyle(.plain)
-            .help(space.name)
-            .accessibilityLabel(space.name)
+            .help(rowHelpText)
+            .accessibilityLabel(rowHelpText)
             .accessibilityAddTraits(active ? .isSelected : [])
             .contextMenu {
                 if !disabled {
@@ -802,14 +853,14 @@ private struct SpaceRowView: View {
             RoundedRectangle(cornerRadius: 6)
                 .fill(
                     active
-                        ? Color.accentColor.opacity(0.15)
+                        ? Color.primary.opacity(0.11)
                         : (hovered && !disabled ? Color.primary.opacity(0.06) : Color.clear)
                 )
         }
         .overlay {
             if active {
                 RoundedRectangle(cornerRadius: 6)
-                    .strokeBorder(Color.accentColor.opacity(0.25), lineWidth: 1)
+                    .strokeBorder(Color.primary.opacity(0.20), lineWidth: 1)
                     .allowsHitTesting(false)
             }
         }

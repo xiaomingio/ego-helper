@@ -35,5 +35,7 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(L10n.text("宽度 \(175) pt", language: .english), "Width 175 pt")
         XCTAssertEqual(L10n.text("已关闭 \(2) 个 Space，还有 \(1) 个未关闭，可能有任务正在运行。请稍后重试。", language: .english),
                        "Closed 2 Spaces. 1 could not be closed and may have running tasks. Try again later.")
+        XCTAssertEqual(L10n.text("Agent 控制", language: .english), "Agent Controlled")
+        XCTAssertEqual(L10n.text("人工接管", language: .english), "Handed Off to User")
     }
 }
