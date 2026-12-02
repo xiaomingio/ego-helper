@@ -1,5 +1,5 @@
 // 文件说明: 将非激活浮窗固定在 Ego Lite 窗口左侧的外部。
-// 始终显示时按窗口分别绑定浮层，共享列表；激活时显示则只跟随当前目标。
+// 按当前桌面可见的浏览器窗口绑定浮层，并保持相邻的普通窗口层级。
 import AppKit
 import ApplicationServices
 import SwiftUI
@@ -193,12 +193,6 @@ final class PanelController {
         let browserIsFrontmost = application.map {
             NSWorkspace.shared.frontmostApplication?.processIdentifier == $0.processIdentifier
         } ?? false
-        // 切换其他应用时立即降低全部浮层；同应用内按焦点窗口分别决定层级。
-        if !browserIsFrontmost {
-            for attachment in attachments where attachment.panel.level != .normal {
-                attachment.panel.level = .normal
-            }
-        }
         guard let application else {
             reconcile(windows: [])
             return
@@ -208,9 +202,6 @@ final class PanelController {
         reconcile(windows: targets)
         for attachment in attachments {
             let panel = attachment.panel
-            let isActiveWindow = browserIsFrontmost && windows.first.map { CFEqual($0, attachment.window) } == true
-            let level: NSWindow.Level = isActiveWindow ? .floating : .normal
-            if panel.level != level { panel.level = level }
             panel.collectionBehavior = model.pinned
                 ? [.fullScreenAuxiliary, .canJoinAllSpaces]
                 : [.fullScreenAuxiliary, .moveToActiveSpace]
@@ -265,41 +256,52 @@ final class PanelController {
         if panel.frame != rect {
             panel.setFrame(rect, display: true)
         }
-        followWindowOrder(panel: panel, application: application, bounds: bounds)
+        followWindowOrder(panel: panel, window: window, application: application, bounds: bounds)
     }
 
-    private func followWindowOrder(panel: SpacePanel, application: NSRunningApplication, bounds: CGRect) {
-        // 仅激活窗口的浮层保持覆盖，点击该浏览器窗口无需再次抬升。
-        if panel.level == .floating {
-            if !panel.isVisible { panel.orderFront(nil) }
-            return
-        }
-        // 后台窗口的浮层紧邻各自窗口上方，可被其他 Ego 窗口或其他应用遮挡。
+    private func followWindowOrder(panel: SpacePanel, window: AXUIElement,
+                                   application: NSRunningApplication, bounds: CGRect) {
+        // 只相对当前桌面的目标排序，避免同坐标的其他 Space 窗口将浮层重新抬到前台。
         let desktopTop = NSScreen.screens.first?.frame.maxY ?? 0
         let targetBounds = CGRect(x: bounds.minX, y: desktopTop - bounds.maxY,
                                   width: bounds.width, height: bounds.height)
-        let entries = CGWindowListCopyWindowInfo(.optionAll, kCGNullWindowID) as? [[String: Any]] ?? []
-        let target = entries.first { entry in
-            guard (entry[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == application.processIdentifier,
+        let entries = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
+        guard let number = Self.targetWindowNumber(in: entries, pid: application.processIdentifier,
+                                                  bounds: targetBounds,
+                                                  title: accessibility.browserWindowTitle(window)) else {
+            panel.orderOut(nil)
+            return
+        }
+        let normalWindows = entries.filter {
+            ($0[kCGWindowLayer as String] as? NSNumber)?.intValue == 0
+        }.compactMap { ($0[kCGWindowNumber as String] as? NSNumber)?.intValue }
+        let alreadyAbove = normalWindows.firstIndex(of: number).map { index in
+            index > 0 && normalWindows[index - 1] == panel.windowNumber
+        } ?? false
+        if !panel.isVisible || !alreadyAbove {
+            panel.order(.above, relativeTo: number)
+        }
+    }
+
+    static func targetWindowNumber(in entries: [[String: Any]], pid: pid_t,
+                                   bounds: CGRect, title: String?) -> Int? {
+        let matches = entries.filter { entry in
+            guard (entry[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == pid,
                   (entry[kCGWindowLayer as String] as? NSNumber)?.intValue == 0,
+                  (entry[kCGWindowIsOnscreen as String] as? NSNumber)?.boolValue == true,
                   let dictionary = entry[kCGWindowBounds as String] as? NSDictionary,
                   let frame = CGRect(dictionaryRepresentation: dictionary) else { return false }
-            return abs(frame.minX - targetBounds.minX) < 2 && abs(frame.minY - targetBounds.minY) < 2 &&
-                abs(frame.width - targetBounds.width) < 2 && abs(frame.height - targetBounds.height) < 2
+            return abs(frame.minX - bounds.minX) < 2 && abs(frame.minY - bounds.minY) < 2 &&
+                abs(frame.width - bounds.width) < 2 && abs(frame.height - bounds.height) < 2
         }
-        if let number = target?[kCGWindowNumber as String] as? NSNumber {
-            let normalWindows = entries.filter {
-                ($0[kCGWindowLayer as String] as? NSNumber)?.intValue == 0
-            }.compactMap { ($0[kCGWindowNumber as String] as? NSNumber)?.intValue }
-            let alreadyAbove = normalWindows.firstIndex(of: number.intValue).map { index in
-                index > 0 && normalWindows[index - 1] == panel.windowNumber
-            } ?? false
-            if !panel.isVisible || !alreadyAbove {
-                panel.order(.above, relativeTo: number.intValue)
-            }
-        } else if !panel.isVisible {
-            panel.orderBack(nil)
+        let candidates: [[String: Any]]
+        if let title, !title.isEmpty, matches.contains(where: { $0[kCGWindowName as String] is String }) {
+            candidates = matches.filter { $0[kCGWindowName as String] as? String == title }
+        } else {
+            candidates = matches
         }
+        guard candidates.count == 1 else { return nil }
+        return (candidates[0][kCGWindowNumber as String] as? NSNumber)?.intValue
     }
 
     private func intersection(_ screen: NSScreen, _ bounds: CGRect) -> CGFloat {

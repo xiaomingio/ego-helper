@@ -292,6 +292,10 @@ final class BrowserAccessibility {
         return windows(app)
     }
 
+    func browserWindowTitle(_ window: AXUIElement) -> String? {
+        attribute(window, kAXTitleAttribute) as? String
+    }
+
     func browserWindowBounds(_ window: AXUIElement) -> CGRect? {
         guard attribute(window, kAXMinimizedAttribute) as? Bool != true else { return nil }
         return frame(window)

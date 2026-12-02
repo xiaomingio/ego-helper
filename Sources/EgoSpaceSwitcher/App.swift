@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var refreshTask: Task<Void, Never>?
     private var reading = false
     private var actionError: String?
+    private let refreshLogger = Logger(subsystem: "io.github.xiaomingio.ego-space-switcher", category: "SpaceRefresh")
     private let closingLogger = Logger(subsystem: "io.github.xiaomingio.ego-space-switcher", category: "SpaceClosing")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -217,6 +218,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         } catch {
             guard BrowserClient.isBrowserRunning else { browserStopped(); return }
             guard !model.busy, selectionRevision == model.selectionRevision else { return }
+            refreshLogger.warning("Space 刷新失败，保留现状: \(error.localizedDescription, privacy: .public)")
+            // 已有列表的后台刷新失败时，保留全部界面与交互状态。
+            guard model.snapshot == nil else { return }
             model.error = error.localizedDescription
             model.canInteract = false
             item?.button?.title = " !"
