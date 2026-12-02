@@ -37,5 +37,6 @@ final class LocalizationTests: XCTestCase {
                        "Closed 2 Spaces. 1 could not be closed and may have running tasks. Try again later.")
         XCTAssertEqual(L10n.text("Agent 控制", language: .english), "Agent Controlled")
         XCTAssertEqual(L10n.text("人工接管", language: .english), "Handed Off to User")
+        XCTAssertEqual(L10n.text("开机启动", language: .english), "Launch at Login")
     }
 }

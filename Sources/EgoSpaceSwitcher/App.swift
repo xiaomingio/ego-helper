@@ -2,6 +2,7 @@
 import AppKit
 import ApplicationServices
 import OSLog
+import ServiceManagement
 import SwiftUI
 
 @main
@@ -27,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var fontMenuItems: [PanelFontScale: NSMenuItem] = [:]
     private var displayMenuItems: [Bool: NSMenuItem] = [:]
     private var reserveSpaceMenuItem: NSMenuItem?
+    private var launchAtLoginMenuItem: NSMenuItem?
     private var refreshTask: Task<Void, Never>?
     private var reading = false
     private var actionError: String?
@@ -164,6 +166,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
         languageRoot.submenu = languageMenu
         menu.addItem(languageRoot)
+
+        let launchAtLoginItem = NSMenuItem(title: L10n.text("开机启动"), action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
+        launchAtLoginItem.target = self
+        launchAtLoginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        launchAtLoginMenuItem = launchAtLoginItem
+        menu.addItem(launchAtLoginItem)
 
         menu.addItem(withTitle: L10n.text("允许辅助功能…"), action: #selector(requestPermission), keyEquivalent: "").target = self
         menu.addItem(.separator())
@@ -319,6 +327,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             return !model.busy && BrowserClient.isBrowserRunning &&
                 model.snapshot?.profiles.contains(where: { !$0.spaces.isEmpty }) == true
         }
+        if menuItem.action == #selector(toggleLaunchAtLogin) {
+            menuItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+            return Bundle.main.bundleURL.pathExtension == "app"
+        }
         return true
     }
 
@@ -444,6 +456,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc private func refresh() { actionError = nil; Task { await reload() } }
     @objc private func toggleReserveSpace() {
         model.reserveSpace.toggle()
+    }
+    @objc private func toggleLaunchAtLogin() {
+        let shouldEnable = SMAppService.mainApp.status != .enabled
+        do {
+            if shouldEnable {
+                try SMAppService.mainApp.register()
+                if SMAppService.mainApp.status == .requiresApproval {
+                    SMAppService.openSystemSettingsLoginItems()
+                    actionError = L10n.text("请在系统设置 → 通用 → 登录项中允许 Ego Space Switcher 开机启动。")
+                    model.error = actionError
+                } else {
+                    actionError = nil
+                    model.error = nil
+                }
+            } else {
+                try SMAppService.mainApp.unregister()
+                actionError = nil
+                model.error = nil
+            }
+        } catch {
+            actionError = L10n.text("无法更新开机启动设置：\(error.localizedDescription)")
+            model.error = actionError
+        }
+        launchAtLoginMenuItem?.state = SMAppService.mainApp.status == .enabled ? .on : .off
     }
     @objc private func requestPermission() {
         _ = BrowserAccessibility.requestPermission()
