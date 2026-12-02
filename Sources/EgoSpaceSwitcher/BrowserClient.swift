@@ -40,6 +40,7 @@ enum BrowserError: LocalizedError {
 
 actor BrowserClient {
     private let executable: URL?
+    private static let resultPrefix = "__EGO_SPACE_SWITCHER_RESULT__"
 
     @MainActor
     static var isBrowserRunning: Bool {
@@ -68,7 +69,7 @@ actor BrowserClient {
         }
         let script = """
         const [p,s]=await Promise.all([ego.listProfiles(),ego.listTaskSpaces()]);
-        console.log(JSON.stringify({profiles:p.profiles,spaces:s.taskSpaces}));
+        return {profiles:p.profiles,spaces:s.taskSpaces};
         """
         let data = try await Self.run(executable: executable, script: script)
         do {
@@ -94,7 +95,7 @@ actor BrowserClient {
         let n=1; while(names.has("Space "+n)) n++;
         const task=await taskSpace("Space "+n,{profileId});
         await task.finish({keep:"all"});
-        console.log(JSON.stringify({id:String(task.spaceId)}));
+        return {id:String(task.spaceId)};
         """
         do {
             let data = try await Self.run(executable: executable, script: script)
@@ -113,7 +114,7 @@ actor BrowserClient {
         let arguments = ids.map { String($0) }.joined(separator: ",")
         let script = """
         const result=await ego.deleteSpaces({ids:[\(arguments)]});
-        console.log(JSON.stringify(result));
+        return result;
         """
         let data = try await Self.run(executable: executable, script: script)
         struct Closed: Decodable { let deletedSpaceIds: [Int] }
@@ -123,6 +124,15 @@ actor BrowserClient {
         return Set(result.deletedSpaceIds.map { String($0) }).intersection(spaceIDs)
     }
 
+    static func decodeOutput(_ output: Data) throws -> Data {
+        // 通知和诊断可能写入任一输出流；只解析命令明确标记的单行结果。
+        let lines = String(decoding: output, as: UTF8.self).split(whereSeparator: \.isNewline)
+        guard let result = lines.last(where: { $0.hasPrefix(resultPrefix) }) else {
+            throw BrowserError.unavailable("Ego Lite 连接失败。请打开浏览器后重试。")
+        }
+        return Data(result.dropFirst(resultPrefix.count).utf8)
+    }
+
     private static func run(executable: URL, script: String) async throws -> Data {
         guard let browser = await MainActor.run(body: { runningBrowser }) else {
             throw BrowserError.unavailable("Ego Browser 未运行。")
@@ -130,7 +140,14 @@ actor BrowserClient {
         return try await Task.detached(priority: .utility) {
             let process = Process()
             process.executableURL = executable
-            process.arguments = ["nodejs", "-e", script]
+            let command = """
+            const runCommand = async () => {
+            \(script)
+            };
+            const result = await runCommand();
+            console.log("\(resultPrefix)" + JSON.stringify(result));
+            """
+            process.arguments = ["nodejs", "-e", command]
             let output = Pipe()
             // Ego 的嵌入式 Node 将 console 输出转发到 stderr；统一收集且不透传到界面。
             process.standardOutput = output
@@ -154,7 +171,7 @@ actor BrowserClient {
             guard process.terminationStatus == 0 else {
                 throw BrowserError.unavailable("Ego Lite 连接失败。请打开浏览器后重试。")
             }
-            return data
+            return try decodeOutput(data)
         }.value
     }
 }
